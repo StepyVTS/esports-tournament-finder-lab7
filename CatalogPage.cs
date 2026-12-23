@@ -39,6 +39,7 @@ internal static class CatalogPage
           <h2>{Esc(tournament.Title)}</h2>
           <p>{Esc(tournament.Game)} · {FormatName(tournament.Format)}</p>
           <p>{DateText(tournament.StartsOn)} · {RegistrationText(tournament.RegistrationOpen)}</p>
+          <a href="/tournaments/{Esc(tournament.Id)}">Подробнее</a>
         </article>
         """;
 

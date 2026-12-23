@@ -1,6 +1,7 @@
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 var tournaments = TournamentData.All;
+const string HtmlContentType = "text/html; charset=utf-8";
 
 app.MapGet("/", (string? q, string? game, string? format, string? from, string? to) =>
 {
@@ -8,16 +9,24 @@ app.MapGet("/", (string? q, string? game, string? format, string? from, string? 
     var validTo = TryReadDate(to, out var toDate);
     var filters = new SearchFilters(q, game, format, fromDate, toDate);
     if (!validFrom || !validTo)
-        return Results.Content(CatalogPage.Render([], filters, "Укажите даты в формате ГГГГ-ММ-ДД."), "text/html; charset=utf-8", statusCode: 400);
+        return Results.Content(CatalogPage.Render([], filters, "Укажите даты в формате ГГГГ-ММ-ДД."), HtmlContentType, statusCode: 400);
 
     try
     {
-        return Results.Content(CatalogPage.Render(TournamentSearch.Find(tournaments, filters), filters), "text/html; charset=utf-8");
+        return Results.Content(CatalogPage.Render(TournamentSearch.Find(tournaments, filters), filters), HtmlContentType);
     }
     catch (ArgumentException error)
     {
-        return Results.Content(CatalogPage.Render([], filters, error.Message), "text/html; charset=utf-8", statusCode: 400);
+        return Results.Content(CatalogPage.Render([], filters, error.Message), HtmlContentType, statusCode: 400);
     }
+});
+
+app.MapGet("/tournaments/{id}", (string id) =>
+{
+    var tournament = TournamentDetails.FindById(tournaments, id);
+    return tournament is null
+        ? Results.Content(DetailPage.NotFound(), HtmlContentType, statusCode: 404)
+        : Results.Content(DetailPage.Render(tournament), HtmlContentType);
 });
 
 app.Run();
