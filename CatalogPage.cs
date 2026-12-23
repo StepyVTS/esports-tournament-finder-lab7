@@ -3,8 +3,36 @@ using System.Text.Encodings.Web;
 
 internal static class CatalogPage
 {
-    public static string Render(IEnumerable<Tournament> tournaments) =>
-        Wrap("Киберспортивные турниры", $"<h1>Киберспортивные турниры</h1><div class='grid'>{string.Concat(tournaments.Select(Card))}</div>");
+    public static string Render(IReadOnlyList<Tournament> tournaments, SearchFilters filters, string? error = null)
+    {
+        var query = Esc(filters.Query ?? "");
+        var game = Esc(filters.Game ?? "");
+        var from = InputDate(filters.From);
+        var to = InputDate(filters.To);
+        var onlineSelected = filters.Format == "online" ? "selected" : "";
+        var offlineSelected = filters.Format == "offline" ? "selected" : "";
+        var content = error is not null
+            ? $"<p role='alert'>{Esc(error)}</p>"
+            : tournaments.Count == 0
+                ? "<p>Турниры не найдены. Измените запрос или фильтры.</p>"
+                : $"<div class='grid'>{string.Concat(tournaments.Select(Card))}</div>";
+    
+        return Wrap("Киберспортивные турниры", $$"""
+            <h1>Киберспортивные турниры</h1>
+            <form method="get" action="/">
+              <label>Поиск<input name="q" value="{{query}}" placeholder="Название или игра"></label>
+              <label>Игра<input name="game" value="{{game}}" placeholder="Counter-Strike 2"></label>
+              <label>Формат<select name="format"><option value="">Все</option><option value="online" {{onlineSelected}}>Онлайн</option><option value="offline" {{offlineSelected}}>Офлайн</option></select></label>
+              <label>Дата с<input type="date" name="from" value="{{from}}"></label>
+              <label>Дата по<input type="date" name="to" value="{{to}}"></label>
+              <button type="submit">Найти</button>
+              <a href="/">Сбросить</a>
+            </form>
+            {{content}}
+            """);
+    }
+    
+    private static string InputDate(DateOnly? value) => value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
 
     private static string Card(Tournament tournament) => $"""
         <article>
